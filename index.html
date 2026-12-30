@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#111827" />
-  <title>Draw & Guess — Play Together</title>
+  <title>Draw &amp; Guess — Play Together</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <main class="app">
     <header class="topbar">
-      <a class="brand" href="#"><span class="brand-icon">✏️</span><span>draw<span class="brand-and">&</span>guess</span></a>
+      <a class="brand" href="#"><span class="brand-icon">✏️</span><span>draw<span class="brand-and">&amp;</span>guess</span></a>
       <div class="top-actions"><span class="online-dot"></span><span id="connectionLabel">Belum terhubung</span></div>
     </header>
 
@@ -48,7 +48,7 @@
         <section class="board-panel">
           <div class="board-head">
             <div><div class="eyebrow" id="roundLabel">RONDE 1</div><h2 id="turnTitle">Menunggu pemain...</h2></div>
-            <div class="timer" id="timer">準 60</div>
+            <div class="timer" id="timer">⏱ 60s</div>
           </div>
           <div id="wordArea" class="word-area">Menunggu giliran dimulai…</div>
           <div class="canvas-wrap"><canvas id="drawingCanvas" width="1000" height="620" aria-label="Area menggambar"></canvas>
@@ -77,14 +77,28 @@
         <aside class="side-panel">
           <div class="side-title"><div><span class="eyebrow">LIVE MATCH</span><h3>Pemain</h3></div><span class="live-pill">● LIVE</span></div>
           <div id="scoreboard" class="scoreboard"></div>
-          <div class="chat-head"><h3>Tebak gambarnya!</h3><span>💬</span></div>
-          <div id="messages" class="messages"><div class="system-message">Chat tebakan akan muncul di sini.</div></div>
-          <form id="guessForm" class="guess-form"><input id="guessInput" maxlength="80" placeholder="Ketik tebakanmu..." autocomplete="off" /><button class="send-btn" type="submit">➤</button></form>
-          <div class="chat-note">Jangan kasih tahu jawaban ke lawan 😉</div>
+          <div class="chat-head"><h3 id="chatTitle">Tebak gambarnya!</h3><span>💬</span></div>
+          <div id="messages" class="messages"><div class="system-message">Chat, clue &amp; stiker akan muncul di sini.</div></div>
+
+          <div class="sticker-wrap">
+            <div id="stickerPicker" class="sticker-picker hidden" aria-label="Pilih stiker">
+              <div class="sticker-picker-head">
+                <span>Stiker Meme</span>
+                <button type="button" id="closeStickerPicker" class="sticker-close" aria-label="Tutup">✕</button>
+              </div>
+              <div class="sticker-grid" id="stickerGrid"></div>
+            </div>
+            <form id="guessForm" class="guess-form">
+              <button type="button" id="stickerToggle" class="sticker-btn" title="Kirim stiker" aria-label="Kirim stiker">😄</button>
+              <input id="guessInput" maxlength="80" placeholder="Ketik tebakanmu..." autocomplete="off" />
+              <button class="send-btn" type="submit" aria-label="Kirim">➤</button>
+            </form>
+          </div>
+          <div id="chatNote" class="chat-note">Jangan kasih tahu jawaban ke lawan 😉</div>
         </aside>
       </div>
     </section>
-    <footer>DRAW & GUESS <span>•</span> Main bareng teman, di mana saja.</footer>
+    <footer>DRAW &amp; GUESS <span>•</span> Main bareng teman, di mana saja.</footer>
   </main>
   <div id="toast" class="toast"></div>
   <script type="module" src="app.js"></script>
