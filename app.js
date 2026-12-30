@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getDatabase, ref, set, get, update, onValue, push, remove, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import { getDatabase, ref, set, get, update, onValue, push, remove, runTransaction, onDisconnect } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const STICKERS = [
@@ -109,7 +109,7 @@ function renderRoomList(roomsObj){
   const listEl = $("roomList");
   if (!listEl) return;
   const entries = Object.entries(roomsObj || {})
-    .filter(([, r]) => r && r.isPublic !== false && Object.keys(r.players || {}).length > 0)
+    .filter(([, r]) => r && r.isPublic !== false && Object.keys(r.players || {}).length > 0 && (Date.now() - (r.createdAt || 0) < 6 * 3600 * 1000))
     .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
 
   if (!entries.length) {
@@ -267,6 +267,11 @@ async function enterRoom(id){
     renderRoom();
     setConnected(true);
   });
+  try {
+    onDisconnect(ref(db, `rooms/${id}/players/${playerId}`)).remove();
+  } catch (e) {
+    console.warn("onDisconnect error:", e);
+  }
   subscribeStrokes();
   subscribeMessages();
 }
@@ -294,6 +299,7 @@ function renderRoom(){
     : (drawer ? "Giliran kamu menggambar!" : "Giliran kamu menebak!");
 
   $("resetMatch")?.classList.toggle("hidden", !isHost());
+  $("deleteRoomBtn")?.classList.toggle("hidden", !isHost());
   $("canvasOverlay").classList.toggle("hidden", count >= 2 && playing);
   $("drawTools").classList.toggle("hidden", !drawer || !playing);
   $("promptRow").classList.toggle("hidden", !drawer || roomData.status !== "waiting");
@@ -386,6 +392,17 @@ $("resetMatch")?.addEventListener("click", async () => {
     text: "🔄 Skor direset! Mulai lagi dari Ronde 1."
   });
   toast("Skor berhasil direset!");
+});
+
+$("deleteRoomBtn")?.addEventListener("click", async () => {
+  if (!roomId || !isHost()) return;
+  try {
+    await remove(ref(db, `rooms/${roomId}`));
+    toast("Room ditutup & dihapus!");
+  } catch (e) {
+    console.error(e);
+    toast("Gagal menghapus room.");
+  }
 });
 
 /* ---------- Drawing ---------- */

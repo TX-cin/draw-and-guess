@@ -123,3 +123,6 @@ footer span{color:var(--purple)}
 
 @media(max-width:900px){.lobby{gap:35px;padding:40px 2%}.game-layout{grid-template-columns:1fr}.side-panel{min-height:420px}.messages{max-height:240px}}
 @media(max-width:600px){.app{padding:0 12px}.topbar{height:62px}.brand{font-size:19px}.lobby{display:flex;flex-direction:column;align-items:stretch;gap:22px;padding:28px 2%}.hero h1{font-size:44px}.hero p{font-size:14px}.lobby-card{padding:18px}.players{order:3;width:100%}.board-panel,.side-panel{padding:12px}.board-head h2{font-size:17px}.timer{font-size:15px;padding:7px 10px}.tools{gap:8px}.tool-group{width:100%}.prompt-row{flex-direction:column}.prompt-row .primary{width:100%}.side-panel{min-height:400px}.canvas-wrap{border-radius:8px}.message-sticker{width:104px;height:104px}}
+
+.danger-btn{border-color:#7f1d1d;background:#450a0a88;color:#fecaca}
+.danger-btn:hover{border-color:#ef4444;background:#7f1d1daa}

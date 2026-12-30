@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#111827" />
   <title>Draw &amp; Guess — Play Together</title>
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <main class="app">
@@ -38,6 +38,7 @@
                 <option value="2" selected>2 pemain</option>
                 <option value="4">4 pemain</option>
                 <option value="6">6 pemain</option>
+                <option value="8">8 pemain</option>
               </select>
             </div>
             <div>
@@ -90,6 +91,7 @@
         <div class="players" id="players"></div>
         <div class="roombar-actions">
           <button id="resetMatch" class="tiny-btn hidden" title="Reset skor dan mulai dari ronde 1">↻ Main Lagi</button>
+          <button id="deleteRoomBtn" class="tiny-btn danger-btn hidden" title="Tutup dan hapus room ini untuk semua pemain">🗑 Tutup Room</button>
           <button id="leaveRoom" class="tiny-btn leave">Keluar</button>
         </div>
       </div>
@@ -151,6 +153,6 @@
     <footer>DRAW &amp; GUESS <span>•</span> Main bareng teman, di mana saja.</footer>
   </main>
   <div id="toast" class="toast"></div>
-  <script type="module" src="app.js?v=2"></script>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>
