@@ -27,7 +27,7 @@ let currentColor = "#202333";
 let brushSize = 7;
 let erasing = false;
 let canvas, ctx, lastPoint = null;
-let unsubscribeRoom = null, unsubscribeStrokes = null, unsubscribeMessages = null, timerInterval = null;
+let unsubscribeRoom = null, unsubscribeStrokes = null, unsubscribeMessages = null, unsubscribeRoomList = null, timerInterval = null;
 let seenMessages = new Set(), seenStrokes = new Set(), localPoints = [];
 
 function toast(msg){
@@ -39,6 +39,7 @@ function toast(msg){
 function showError(msg){ $("lobbyError").textContent = msg; }
 function code(){ return Math.random().toString(36).slice(2, 8).toUpperCase(); }
 function isDrawer(){ return roomData?.drawerId === playerId; }
+function isHost(){ return roomData?.hostId === playerId || (!roomData?.hostId && isDrawer()); }
 function setConnected(v){
   $("connectionLabel").textContent = v ? "Terhubung ke Firebase" : "Tidak terhubung";
   document.querySelector(".online-dot").style.background = v ? "#4ade80" : "#64748b";
@@ -103,23 +104,105 @@ function initStickerPicker(){
   });
 }
 
+/* ---------- Public Room List ---------- */
+function renderRoomList(roomsObj){
+  const listEl = $("roomList");
+  if (!listEl) return;
+  const entries = Object.entries(roomsObj || {})
+    .filter(([, r]) => r && r.isPublic !== false && Object.keys(r.players || {}).length > 0)
+    .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+
+  if (!entries.length) {
+    listEl.innerHTML = `<div class="room-empty">Belum ada room publik yang aktif.<br>Buat room baru di tab <b>Buat Room</b>!</div>`;
+    return;
+  }
+
+  listEl.innerHTML = entries.map(([id, r]) => {
+    const players = r.players || {};
+    const count = Object.keys(players).length;
+    const maxP = r.maxPlayers || 2;
+    const full = count >= maxP;
+    const playing = r.status === "playing";
+    const hostName = players[r.hostId]?.name || Object.values(players)[0]?.name || "Host";
+    const roundSec = r.roundSeconds || 60;
+    const badgeText = playing ? "Main" : (full ? "Penuh" : "Menunggu");
+    const canJoin = !full && !playing;
+    return `
+      <div class="room-card">
+        <div class="room-info">
+          <div class="room-top-line">
+            <span class="room-card-code">${escapeHtml(id)}</span>
+            <span class="room-badge ${playing || full ? "is-playing" : ""}">${badgeText}</span>
+          </div>
+          <div class="room-meta">Host: ${escapeHtml(hostName)} · ${count}/${maxP} · ${roundSec}s</div>
+        </div>
+        <button type="button" class="room-join-btn" data-join="${escapeHtml(id)}" ${canJoin ? "" : "disabled"}>
+          ${canJoin ? "Gabung" : (full ? "Penuh" : "Jalan")}
+        </button>
+      </div>
+    `;
+  }).join("");
+
+  listEl.querySelectorAll("[data-join]").forEach(btn => {
+    btn.addEventListener("click", () => joinRoomById(btn.dataset.join));
+  });
+}
+
+function subscribeRoomList(){
+  unsubscribeRoomList?.();
+  const listEl = $("roomList");
+  if (listEl) listEl.innerHTML = `<div class="room-empty">Memuat daftar room…</div>`;
+  try {
+    unsubscribeRoomList = onValue(
+      ref(db, "rooms"),
+      snap => renderRoomList(snap.val() || {}),
+      err => {
+        console.warn("Room list error:", err);
+        if (listEl) {
+          listEl.innerHTML = `<div class="room-empty">Daftar room belum diizinkan oleh Firebase Rules.<br>Tambahkan <code>".read": true</code> di bagian <code>"rooms"</code>, atau gabung pakai tab <b>Kode</b>.</div>`;
+        }
+      }
+    );
+  } catch (err) {
+    console.warn(err);
+  }
+}
+
+function stopRoomList(){
+  unsubscribeRoomList?.();
+  unsubscribeRoomList = null;
+}
+
 /* ---------- Lobby ---------- */
 document.querySelectorAll(".tab").forEach(btn => btn.onclick = () => {
+  const tab = btn.dataset.tab;
   document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === btn));
-  $("createPanel").classList.toggle("hidden", btn.dataset.tab !== "create");
-  $("joinPanel").classList.toggle("hidden", btn.dataset.tab !== "join");
+  $("createPanel").classList.toggle("hidden", tab !== "create");
+  $("roomsPanel").classList.toggle("hidden", tab !== "rooms");
+  $("joinPanel").classList.toggle("hidden", tab !== "join");
   showError("");
+  if (tab === "rooms") subscribeRoomList();
+  else stopRoomList();
 });
+
+$("refreshRooms")?.addEventListener("click", subscribeRoomList);
 
 $("createRoom").onclick = async () => {
   playerName = $("playerName").value.trim() || "Player 1";
+  const maxPlayers = Number($("maxPlayersSelect")?.value) || 2;
+  const roundSeconds = Number($("roundTimeSelect")?.value) || 60;
+  const isPublic = $("isPublicRoom") ? $("isPublicRoom").checked : true;
   const id = code();
   try {
     await set(ref(db, `rooms/${id}`), {
       createdAt: Date.now(),
       status: "waiting",
       round: 1,
+      hostId: playerId,
       drawerId: playerId,
+      maxPlayers,
+      roundSeconds,
+      isPublic,
       turnEndsAt: 0,
       word: "",
       players: {
@@ -133,15 +216,18 @@ $("createRoom").onclick = async () => {
   }
 };
 
-$("joinRoom").onclick = async () => {
+async function joinRoomById(rawId){
   playerName = $("playerName").value.trim() || "Player 2";
-  const id = $("roomCodeInput").value.trim().toUpperCase();
+  const id = String(rawId || "").trim().toUpperCase();
   if (id.length < 4) return showError("Masukkan kode room yang benar.");
   try {
     const snap = await get(ref(db, `rooms/${id}`));
     if (!snap.exists()) return showError("Room tidak ditemukan.");
     const data = snap.val();
-    if (Object.keys(data.players || {}).length >= 2) return showError("Room sudah penuh (maksimal 2 pemain).");
+    const maxPlayers = data.maxPlayers || 2;
+    if (Object.keys(data.players || {}).length >= maxPlayers) {
+      return showError(`Room sudah penuh (maksimal ${maxPlayers} pemain).`);
+    }
     if (data.status === "playing") return showError("Permainan di room ini sudah dimulai.");
     await update(ref(db, `rooms/${id}/players`), {
       [playerId]: { name: playerName, score: 0, joinedAt: Date.now() }
@@ -151,10 +237,13 @@ $("joinRoom").onclick = async () => {
     showError("Tidak bisa bergabung. Cek Firebase Rules.");
     console.error(e);
   }
-};
+}
+
+$("joinRoom").onclick = () => joinRoomById($("roomCodeInput").value);
 
 /* ---------- Room ---------- */
 async function enterRoom(id){
+  stopRoomList();
   roomId = id;
   seenMessages.clear();
   $("messages").innerHTML = '<div class="system-message">Chat, clue &amp; stiker akan muncul di sini.</div>';
@@ -185,27 +274,30 @@ async function enterRoom(id){
 function renderRoom(){
   const players = roomData.players || {};
   const count = Object.keys(players).length;
+  const maxPlayers = roomData.maxPlayers || 2;
   const drawer = isDrawer();
   const playing = roomData.status === "playing";
+  const roundSec = roomData.roundSeconds || 60;
 
   $("players").innerHTML = Object.entries(players)
     .map(([id, p]) => `<span class="player-chip">${id === playerId ? "● " : ""}<b>${escapeHtml(p.name)}</b></span>`)
-    .join("");
+    .join("") + `<span class="player-chip">${count}/${maxPlayers}</span>`;
 
   $("scoreboard").innerHTML = Object.entries(players)
+    .sort((a, b) => (b[1].score || 0) - (a[1].score || 0))
     .map(([id, p]) => `<div class="score-row"><span>${id === roomData.drawerId ? "✏️" : "🎯"} ${escapeHtml(p.name)} ${id === playerId ? "(kamu)" : ""}</span><strong>${p.score || 0} pts</strong></div>`)
     .join("");
 
   $("roundLabel").textContent = `RONDE ${roomData.round || 1}`;
   $("turnTitle").textContent = count < 2
-    ? "Menunggu pemain kedua…"
+    ? "Menunggu pemain lain…"
     : (drawer ? "Giliran kamu menggambar!" : "Giliran kamu menebak!");
 
+  $("resetMatch")?.classList.toggle("hidden", !isHost());
   $("canvasOverlay").classList.toggle("hidden", count >= 2 && playing);
   $("drawTools").classList.toggle("hidden", !drawer || !playing);
   $("promptRow").classList.toggle("hidden", !drawer || roomData.status !== "waiting");
 
-  // Host/drawer tetap bisa chat untuk memberi clue atau kirim stiker
   $("guessForm").classList.remove("hidden");
   if (drawer && playing) {
     $("chatTitle").textContent = "Chat & Clue Host";
@@ -225,14 +317,17 @@ function renderRoom(){
     ? (roomData.status === "waiting" ? "Tentukan kata rahasia untuk digambar." : `Kata rahasia: ${roomData.word || "—"}`)
     : (roomData.status === "waiting" ? "Menunggu host memulai permainan…" : "Tebak gambar yang sedang dibuat!");
 
-  if (count === 2 && roomData.status === "waiting" && !drawer) {
+  if (count >= 2 && roomData.status === "waiting" && !drawer) {
     $("canvasOverlay").textContent = "Host sedang menyiapkan kata…";
   } else if (count < 2) {
-    $("canvasOverlay").textContent = "Menunggu pemain kedua bergabung…";
+    $("canvasOverlay").textContent = "Menunggu pemain lain bergabung…";
   }
 
   if (playing) startTimer();
-  else stopTimer();
+  else {
+    stopTimer();
+    $("timer").textContent = `⏱ ${roundSec}s`;
+  }
 }
 
 function startTimer(){
@@ -254,7 +349,12 @@ $("startRound").onclick = async () => {
   const word = $("wordInput").value.trim();
   if (word.length < 2) return toast("Isi kata yang mau digambar dulu.");
   if (Object.keys(roomData.players || {}).length < 2) return toast("Tunggu teman bergabung dulu.");
-  await update(ref(db, `rooms/${roomId}`), { word, status: "playing", turnEndsAt: Date.now() + 60000 });
+  const roundSec = roomData.roundSeconds || 60;
+  await update(ref(db, `rooms/${roomId}`), {
+    word,
+    status: "playing",
+    turnEndsAt: Date.now() + roundSec * 1000
+  });
   await remove(ref(db, `rooms/${roomId}/strokes`));
   await remove(ref(db, `rooms/${roomId}/messages`));
   seenMessages.clear();
@@ -262,6 +362,31 @@ $("startRound").onclick = async () => {
   $("wordInput").value = "";
   toast("Mulai menggambar!");
 };
+
+$("resetMatch")?.addEventListener("click", async () => {
+  if (!roomId || !roomData || !isHost()) return;
+  const players = roomData.players || {};
+  const updates = {
+    status: "waiting",
+    round: 1,
+    drawerId: playerId,
+    turnEndsAt: 0,
+    word: ""
+  };
+  Object.keys(players).forEach(id => {
+    updates[`players/${id}/score`] = 0;
+  });
+  await update(ref(db, `rooms/${roomId}`), updates);
+  await remove(ref(db, `rooms/${roomId}/strokes`));
+  await remove(ref(db, `rooms/${roomId}/messages`));
+  seenMessages.clear();
+  $("messages").innerHTML = "";
+  await push(ref(db, `rooms/${roomId}/messages`), {
+    system: true,
+    text: "🔄 Skor direset! Mulai lagi dari Ronde 1."
+  });
+  toast("Skor berhasil direset!");
+});
 
 /* ---------- Drawing ---------- */
 function subscribeStrokes(){
@@ -445,7 +570,6 @@ $("guessForm").onsubmit = async e => {
   const drawer = isDrawer();
   const playing = roomData.status === "playing";
 
-  // Jika host/drawer sedang menggambar -> kirim sebagai clue & cegah bocor jawaban persis
   if (drawer && playing) {
     if (roomData.word && normalize(textGuess) === normalize(roomData.word)) {
       return toast("Jangan ketik kata rahasianya langsung!");
@@ -460,7 +584,6 @@ $("guessForm").onsubmit = async e => {
     return;
   }
 
-  // Jika sedang menunggu -> chat biasa
   if (!playing) {
     $("guessInput").value = "";
     await push(ref(db, `rooms/${roomId}/messages`), {
@@ -471,7 +594,6 @@ $("guessForm").onsubmit = async e => {
     return;
   }
 
-  // Mode penebak
   $("guessInput").value = "";
   if (normalize(textGuess) === normalize(roomData.word || "")) {
     await runTransaction(ref(db, `rooms/${roomId}/players/${playerId}/score`), v => (v || 0) + 10);
@@ -493,7 +615,8 @@ async function finishTurn(reason){
   if (!roomId || !roomData) return;
   const players = Object.keys(roomData.players || {});
   if (players.length < 2) return;
-  const next = players.find(id => id !== roomData.drawerId) || playerId;
+  const idx = players.indexOf(roomData.drawerId);
+  const next = players[(idx + 1) % players.length] || playerId;
   await update(ref(db, `rooms/${roomId}`), {
     status: "waiting",
     drawerId: next,

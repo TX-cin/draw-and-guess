@@ -1,9 +1,39 @@
 {
   "rules": {
     "rooms": {
+      ".read": true,
       "$roomId": {
-        ".read": true,
-        ".write": true
+        ".read": "$roomId.length >= 4 && $roomId.length <= 12",
+        ".write": "$roomId.length >= 4 && $roomId.length <= 12",
+        "status": {
+          ".validate": "newData.val() === 'waiting' || newData.val() === 'playing'"
+        },
+        "word": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "players": {
+          "$playerId": {
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+            },
+            "score": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            }
+          }
+        },
+        "messages": {
+          "$msgId": {
+            "text": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "sticker": {
+              ".validate": "newData.isString() && newData.val().length <= 32"
+            },
+            "clue": {
+              ".validate": "newData.isBoolean()"
+            }
+          }
+        }
       }
     }
   }

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#111827" />
   <title>Draw &amp; Guess — Play Together</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
   <main class="app">
@@ -18,30 +18,80 @@
       <div class="hero">
         <div class="eyebrow">✦ PARTY GAME ONLINE</div>
         <h1>Gambar. Tebak.<br><span>Seru-seruan!</span></h1>
-        <p>Bikin room, ajak teman, lalu buktikan siapa yang paling jago menggambar dan menebak.</p>
+        <p>Buat room, pilih dari daftar room aktif, atau gabung pakai kode — lengkap dengan chat clue dan stiker meme.</p>
       </div>
       <div class="lobby-card">
-        <div class="tabs"><button class="tab active" data-tab="create">Buat Room</button><button class="tab" data-tab="join">Gabung Room</button></div>
-        <label>Nama pemain</label>
-        <input id="playerName" maxlength="18" placeholder="Masukkan nama kamu" />
-        <div id="createPanel" class="tab-panel">
-          <button id="createRoom" class="primary full">＋ Buat room baru</button>
-          <p class="hint">Kamu akan menjadi pemain pertama di room.</p>
+        <div class="tabs">
+          <button class="tab active" data-tab="create">Buat Room</button>
+          <button class="tab" data-tab="rooms">Daftar Room</button>
+          <button class="tab" data-tab="join">Kode</button>
         </div>
+
+        <label for="playerName">Nama pemain</label>
+        <input id="playerName" maxlength="18" placeholder="Masukkan nama kamu" />
+
+        <div id="createPanel" class="tab-panel">
+          <div class="option-grid">
+            <div>
+              <label for="maxPlayersSelect">Maks. pemain</label>
+              <select id="maxPlayersSelect">
+                <option value="2" selected>2 pemain</option>
+                <option value="4">4 pemain</option>
+                <option value="6">6 pemain</option>
+              </select>
+            </div>
+            <div>
+              <label for="roundTimeSelect">Waktu ronde</label>
+              <select id="roundTimeSelect">
+                <option value="45">45 detik</option>
+                <option value="60" selected>60 detik</option>
+                <option value="90">90 detik</option>
+                <option value="120">120 detik</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="toggle-row">
+            <input id="isPublicRoom" type="checkbox" checked />
+            <span>Tampilkan di <b>Daftar Room</b> (Publik)</span>
+          </label>
+
+          <button id="createRoom" class="primary full">＋ Buat room baru</button>
+          <p class="hint">Kamu akan menjadi host pertama di room.</p>
+        </div>
+
+        <div id="roomsPanel" class="tab-panel hidden">
+          <div class="roomlist-head">
+            <span>Room Publik Aktif</span>
+            <button type="button" id="refreshRooms" class="tiny-btn">↻ Muat ulang</button>
+          </div>
+          <div id="roomList" class="room-list">
+            <div class="room-empty">Memuat daftar room…</div>
+          </div>
+        </div>
+
         <div id="joinPanel" class="tab-panel hidden">
-          <label>Kode room</label>
+          <label for="roomCodeInput">Kode room</label>
           <input id="roomCodeInput" maxlength="6" placeholder="Contoh: A7K2Q9" class="code-input" />
           <button id="joinRoom" class="primary full">Gabung permainan →</button>
         </div>
+
         <p id="lobbyError" class="error"></p>
       </div>
     </section>
 
     <section id="game" class="game hidden">
       <div class="roombar">
-        <div><span class="muted">ROOM</span> <strong id="roomCode">------</strong> <button id="copyCode" class="tiny-btn">Salin kode</button></div>
+        <div class="roombar-code">
+          <span class="muted">ROOM</span>
+          <strong id="roomCode">------</strong>
+          <button id="copyCode" class="tiny-btn">Salin kode</button>
+        </div>
         <div class="players" id="players"></div>
-        <button id="leaveRoom" class="tiny-btn leave">Keluar</button>
+        <div class="roombar-actions">
+          <button id="resetMatch" class="tiny-btn hidden" title="Reset skor dan mulai dari ronde 1">↻ Main Lagi</button>
+          <button id="leaveRoom" class="tiny-btn leave">Keluar</button>
+        </div>
       </div>
 
       <div class="game-layout">
@@ -101,6 +151,6 @@
     <footer>DRAW &amp; GUESS <span>•</span> Main bareng teman, di mana saja.</footer>
   </main>
   <div id="toast" class="toast"></div>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=2"></script>
 </body>
 </html>
