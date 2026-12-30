@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#111827" />
+  <title>Draw & Guess — Play Together</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <a class="brand" href="#"><span class="brand-icon">✏️</span><span>draw<span class="brand-and">&</span>guess</span></a>
+      <div class="top-actions"><span class="online-dot"></span><span id="connectionLabel">Belum terhubung</span></div>
+    </header>
+
+    <section id="lobby" class="lobby">
+      <div class="hero">
+        <div class="eyebrow">✦ PARTY GAME ONLINE</div>
+        <h1>Gambar. Tebak.<br><span>Seru-seruan!</span></h1>
+        <p>Bikin room, ajak teman, lalu buktikan siapa yang paling jago menggambar dan menebak.</p>
+      </div>
+      <div class="lobby-card">
+        <div class="tabs"><button class="tab active" data-tab="create">Buat Room</button><button class="tab" data-tab="join">Gabung Room</button></div>
+        <label>Nama pemain</label>
+        <input id="playerName" maxlength="18" placeholder="Masukkan nama kamu" />
+        <div id="createPanel" class="tab-panel">
+          <button id="createRoom" class="primary full">＋ Buat room baru</button>
+          <p class="hint">Kamu akan menjadi pemain pertama di room.</p>
+        </div>
+        <div id="joinPanel" class="tab-panel hidden">
+          <label>Kode room</label>
+          <input id="roomCodeInput" maxlength="6" placeholder="Contoh: A7K2Q9" class="code-input" />
+          <button id="joinRoom" class="primary full">Gabung permainan →</button>
+        </div>
+        <p id="lobbyError" class="error"></p>
+      </div>
+    </section>
+
+    <section id="game" class="game hidden">
+      <div class="roombar">
+        <div><span class="muted">ROOM</span> <strong id="roomCode">------</strong> <button id="copyCode" class="tiny-btn">Salin kode</button></div>
+        <div class="players" id="players"></div>
+        <button id="leaveRoom" class="tiny-btn leave">Keluar</button>
+      </div>
+
+      <div class="game-layout">
+        <section class="board-panel">
+          <div class="board-head">
+            <div><div class="eyebrow" id="roundLabel">RONDE 1</div><h2 id="turnTitle">Menunggu pemain...</h2></div>
+            <div class="timer" id="timer">準 60</div>
+          </div>
+          <div id="wordArea" class="word-area">Menunggu giliran dimulai…</div>
+          <div class="canvas-wrap"><canvas id="drawingCanvas" width="1000" height="620" aria-label="Area menggambar"></canvas>
+            <div id="canvasOverlay" class="canvas-overlay">Menunggu pemain kedua bergabung…</div>
+          </div>
+          <div class="tools" id="drawTools">
+            <div class="tool-group colors">
+              <button class="color active" data-color="#202333" style="--swatch:#202333" aria-label="Hitam"></button>
+              <button class="color" data-color="#ef4444" style="--swatch:#ef4444" aria-label="Merah"></button>
+              <button class="color" data-color="#f59e0b" style="--swatch:#f59e0b" aria-label="Oranye"></button>
+              <button class="color" data-color="#22c55e" style="--swatch:#22c55e" aria-label="Hijau"></button>
+              <button class="color" data-color="#3b82f6" style="--swatch:#3b82f6" aria-label="Biru"></button>
+              <button class="color" data-color="#a855f7" style="--swatch:#a855f7" aria-label="Ungu"></button>
+              <button class="color" data-color="#ffffff" style="--swatch:#ffffff" aria-label="Putih"></button>
+            </div>
+            <div class="tool-group"><label class="brush-label">Ukuran <input id="brushSize" type="range" min="2" max="28" value="7"></label>
+              <button id="eraser" class="tool-btn">⌫ Penghapus</button><button id="undo" class="tool-btn">↶ Undo</button><button id="clearCanvas" class="tool-btn">Bersihkan</button>
+            </div>
+          </div>
+          <div class="prompt-row" id="promptRow">
+            <input id="wordInput" maxlength="32" placeholder="Mau gambar apa? (rahasia)" />
+            <button id="startRound" class="primary">Mulai gambar</button>
+          </div>
+        </section>
+
+        <aside class="side-panel">
+          <div class="side-title"><div><span class="eyebrow">LIVE MATCH</span><h3>Pemain</h3></div><span class="live-pill">● LIVE</span></div>
+          <div id="scoreboard" class="scoreboard"></div>
+          <div class="chat-head"><h3>Tebak gambarnya!</h3><span>💬</span></div>
+          <div id="messages" class="messages"><div class="system-message">Chat tebakan akan muncul di sini.</div></div>
+          <form id="guessForm" class="guess-form"><input id="guessInput" maxlength="80" placeholder="Ketik tebakanmu..." autocomplete="off" /><button class="send-btn" type="submit">➤</button></form>
+          <div class="chat-note">Jangan kasih tahu jawaban ke lawan 😉</div>
+        </aside>
+      </div>
+    </section>
+    <footer>DRAW & GUESS <span>•</span> Main bareng teman, di mana saja.</footer>
+  </main>
+  <div id="toast" class="toast"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
